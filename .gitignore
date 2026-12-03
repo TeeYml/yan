@@ -1,0 +1,8 @@
+node_modules
+dist
+move/build
+.env
+.env.local
+data
+data/keys.json
+.DS_Store
