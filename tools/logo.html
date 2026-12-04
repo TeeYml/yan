@@ -1,0 +1,4 @@
+<!doctype html><canvas id="c"></canvas><script type="module">
+import { Knit, blank } from '/src/knit.js'; import { yeti } from '/src/art.js';
+await 0; const g = blank(44, 51, 'n'), c = document.getElementById('c'); for (let x = 0; x < 44; x++) for (const y of [0, 1, 49, 50]) g[y][x] = (x + y) % 4 < 2 ? 't' : 'y'; yeti(g, 5, 9, {}); new Knit(c).size(44, 51, 23.27, 1).draw(g); document.title = 'ready';
+</script>
