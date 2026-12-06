@@ -1,0 +1,6 @@
+[package]
+name = "yan"
+edition = "2024"
+
+[addresses]
+yan = "0x0"
