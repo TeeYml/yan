@@ -1,0 +1,40 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Ledger } from '../server/ledger.js'; import { bot } from '../server/bot.js'; import { brain } from '../server/brain.js'; import { units } from '../shared.js';
+const ann = { id: '1', name: 'ann' }, ben = { id: '2', name: 'ben' }, cleo = { id: '3', name: 'cleo' };
+async function world() {
+  let now = 1e12, n = 0; const chain = new Ledger(() => now), answer = bot({ think: brain(null), chain, find: async (h) => [ann, ben, cleo].find((p) => p.name === h) || null, price: async (c) => ({ SUI: { usd: 0.5, day: -1.4 }, LOFI: { usd: 0.005, day: 3.21 } })[c] });
+  const post = (author, text, more) => answer({ id: String(++n), author, text: '@yantheyeti ' + text, ...more });
+  return { chain, answer, post, later: (d) => { now += d * 86400000; }, open: () => { chain.wallet('1'); return chain.open('1', 'SUI', units('20'), { gift: units('5'), week: units('20') }); } };
+}
+test('no account, no throw', async () => { const w = await world(); assert.match((await w.post(ann, 'send 1 SUI to @ben')).text, /do not have a wallet/); });
+test('a gift waits, and is caught later', async () => {
+  const w = await world(); await w.open(); const r = await w.post(ann, 'send 2 SUI to @ben'); assert.match(r.text, /2 SUI for @ben/); assert.equal((await w.chain.waiting('2')).length, 1);
+  await w.chain.claim('2'); assert.equal(w.chain.wallets.get('w2').SUI, units('52')); assert.equal((await w.chain.waiting('2')).length, 0);
+  assert.match((await w.post(ann, 'send 2 SUI to @ben')).text, /Already in the wallet/);
+});
+test('water, limits, balance', async () => {
+  const w = await world(); await w.open(); await w.post(ann, 'give 3 SUI to water'); assert.equal(w.chain.water.SUI, units('3'));
+  assert.match((await w.post(ann, 'send 6 SUI to @ben')).text, /6 SUI[^]*limit is 5 SUI/); for (let i = 0; i < 3; i++) await w.post(ann, 'send 5 SUI to @ben'); await w.chain.fill('1', 'SUI', units('1')); assert.match((await w.post(ann, 'send 3 SUI to @ben')).text, /needs 3 SUI[^]*still send 2 SUI/); assert.match((await w.post(ann, 'whats my balance')).text, /still send 2 SUI/);
+  w.later(8); await w.post(ann, 'send 2 SUI to @ben'); assert.match((await w.post(ann, 'send 3 SUI to @ben')).text, /needs 3 SUI\nI have 1 SUI/);
+});
+test('the same post twice pays once', async () => { const w = await world(); await w.open(); const p = { id: '77', author: ann, text: '@yantheyeti send 2 SUI to @ben' }; await w.answer(p); const r = await w.answer(p); assert.equal(r.ok, true); assert.equal((await w.chain.account('1', 'SUI')).money, units('18')); });
+test('nobody by that name: nobody gets anything', async () => { const w = await world(); await w.open(); assert.match((await w.post(ann, 'send 1 SUI to @ben and @ghost')).text, /ghost/); assert.equal((await w.chain.account('1', 'SUI')).money, units('20')); });
+test('over the limit together: nobody gets anything', async () => { const w = await world(); await w.open(); await w.chain.rules('1', 'SUI', { week: units('5') }); assert.match((await w.post(ann, 'send 3 SUI to @ben and @cleo')).text, /needs 6 SUI[^]*sent nothing/); assert.equal((await w.chain.account('1', 'SUI')).money, units('20')); });
+test('too much for what was set aside: he says so with numbers, and nobody gets half', async () => {
+  const w = await world(); await w.open(); await w.chain.rules('1', 'SUI', { gift: units('50'), week: units('50') });
+  const r = await w.post(ann, 'send 15 SUI to @ben and @cleo'); assert.match(r.text, /needs 30 SUI\nI have 20 SUI/); assert.match(r.text, /sent nothing/); assert.equal((await w.chain.account('1', 'SUI')).money, units('20')); assert.equal((await w.chain.waiting('2')).length, 0);
+  assert.match((await w.post(ann, 'send 100 LOFI to @ben')).text, /not set any LOFI aside/); assert.ok(r.text.length <= 280);
+  await w.post(ann, 'send 12 SUI to @ben'); const p = { id: '900', author: ann, text: '@yantheyeti send 6 SUI to @ben' }; await w.answer(p); assert.equal((await w.answer(p)).ok, true); // after a restart: the same post is not refused for money it spent itself
+});
+test('melting', async () => { const w = await world(); await w.open(); await w.post(ann, 'send 2 SUI to @ben'); await w.chain.rules('1', 'SUI', { toWater: true }); await w.post(ann, 'send 1 SUI to @ben'); w.later(15); await w.chain.giveBack(); assert.equal(w.chain.wallets.get('w1').SUI, units('32')); assert.equal(w.chain.water.SUI, units('1')); });
+test('dollars', async () => { const w = await world(); await w.open(); assert.match((await w.post(ann, 'send $1 of SUI to @ben')).text, /2 SUI/); });
+test('every reply fits in a post', async () => { const w = await world(); await w.open(); for (const t of ['lofi price', 'help', 'bananas', 'send 1 SUI to @ben and @cleo']) { const r = await w.post(ann, t); assert.ok(r.text.length <= 280 && r.text.length > 5); } });
+test('before Sui is set up he does not promise money', async () => { const r = await bot({ think: brain(null), chain: { soon: true }, find: async () => null, price: async () => null })({ id: '1', author: ann, text: 'hi @yantheyeti' }); assert.match(r.text, /lofi/); assert.doesNotMatch(r.text, /bio|send/); });
+test('water totals and the list', async () => { const w = await world(); await w.open(); assert.match((await w.post(ann, 'who gave the most water?')).text, /empty/); await w.post(ann, 'give 3 SUI to water'); assert.match((await w.post(ann, 'how much water so far?')).text, /3 SUI/); assert.match((await w.post(ben, 'leaderboard')).text, /1\. ann, 3 SUI/); });
+test('a week comes with a picture', async () => { const r = await bot({ think: brain(null), chain: { soon: true }, find: null, price: null, week: async () => [1, 1.1, 1.05, 1.2, 1.15, 1.3, 1.25, 1.4] })({ id: '1', author: ann, text: '@yantheyeti lofi this week' }); assert.match(r.text, /Up 40\.0%/); assert.ok(r.picture.subarray(1, 4).equals(Buffer.from('PNG')) && r.picture.length < 4e6); });
+test('he does not say the same joke twice in a row', async () => { const w = await world(), said = []; for (let i = 0; i < 6; i++) said.push((await w.post(ann, 'tell me a joke')).text); assert.equal(new Set(said).size, 6); });
+test('all lines fit in a post', async () => { const { CHAT } = await import('../server/lines.js'); for (const l of Object.values(CHAT).flat()) assert.ok(l.length <= 280 && !/https?:/.test(l), l); });
+test('he never tags a stranger in an example', async () => { const { say, CHAT } = await import('../server/lines.js'); const all = [...Object.values(CHAT).flat(), ...Object.values(say.unsure), ...Object.values(say.refused).filter((x) => typeof x === 'string'), say.help('1'), say.hello('1'), say.refused.nobody('ghost')]; for (const l of all) assert.doesNotMatch(l, /@/, l); });
+test('a price comes with a picture of the day', async () => { const make = (day) => bot({ think: brain(null), chain: { soon: true }, find: null, price: async () => ({ usd: 0.005, day: 0.5 }), day })({ id: '1', author: ann, text: '@yantheyeti lofi price' }); assert.ok((await make(async () => [1, 2, 3, 2, 3, 4, 3, 4].map((x) => x / 1000))).picture); const r = await make(async () => null); assert.match(r.text, /\$0\.005/); assert.equal(r.picture, null); });
+test('split, undo, and money waiting for a newcomer', async () => { const w = await world(); await w.open(); const r = await w.post(ann, 'split 3 SUI between @ben @cleo'); assert.match(r.text, /1\.5 SUI each/); assert.ok(r.picture); assert.match((await w.post(ben, 'anything for me?')).text, /1\.5 SUI from ann/); assert.match((await w.post(ann, 'undo that')).text, /1\.5 SUI is back/); assert.equal((await w.chain.waiting('3')).length, 0); assert.match((await w.post(cleo, 'undo that')).text, /nothing to take back/); });
+test('from a wallet to an X account and back', async () => { const w = await world(); w.chain.wallet('1'); const g = await w.chain.gift(ann, ben, 'SUI', units('4')); await assert.rejects(w.chain.back('2', g.id)); await w.chain.back('1', g.id); assert.equal(w.chain.wallets.get('w1').SUI, units('50')); await assert.rejects(w.chain.gift(ann, ben, 'SUI', units('51'))); });
