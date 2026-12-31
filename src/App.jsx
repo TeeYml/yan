@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { HANDLE, NAME } from '../shared.js';
-import { Yan, useYanState } from './useYan.js';
+import { Yan, useYan, useYanState } from './useYan.js';
 import { Band, Peek } from './Knitted.jsx';
 import Home from './Home.jsx';
 import Wallet from './Wallet.jsx';
