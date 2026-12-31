@@ -23,4 +23,14 @@ export default function App() {
     </Yan.Provider>
   );
 }
-export const Bar = ({ children }) => <nav className="bar"><a className="logo" href="#">{NAME}</a>{children}</nav>;
+export const Bar = ({ children }) => {
+  const { info } = useYan();
+  const isTestnet = !info || info.network !== 'mainnet';
+  return (
+    <nav className="bar">
+      <a className="logo" href="#">{NAME}</a>
+      {isTestnet && <span className="net-pill" title="Connected to Sui Testnet">Sui Testnet</span>}
+      {children}
+    </nav>
+  );
+};

@@ -16,11 +16,11 @@ export default function Wallet() {
 }
 
 function SignIn() {
-  const { wallet, busy, act } = useYan(), able = wallet.canPasskey(), known = wallet.knowsPasskey();
+  const { wallet, info, busy, act } = useYan(), able = wallet.canPasskey(), known = wallet.knowsPasskey();
   return (
     <section className="label">
       <h2>{known ? 'Unlock your wallet' : 'Create your Passkey wallet'}</h2>
-      <p className="lead">Secured by a WebAuthn passkey in your browser or OS keychain, with no seed phrase required. Yan can only spend what you top up for him.</p>
+      <p className="lead">Secured by a WebAuthn passkey in your browser or OS keychain, with no seed phrase required. Yan can only spend what you top up for him.{info?.network !== 'mainnet' ? ' Running on Sui Testnet (no real funds needed).' : ''}</p>
       {able ? <div className="stack">
         <button className="btn" disabled={busy} onClick={() => act((w) => w.openWallet())}>{busy ? 'Working…' : known ? 'Unlock with Passkey' : 'Create your Passkey wallet'}</button>
         {!known && <button className="btn q" disabled={busy} onClick={() => act((w) => w.findWallet())}>Recover on this device</button>}

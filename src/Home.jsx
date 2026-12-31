@@ -22,7 +22,7 @@ export default function Home() {
         <ul className="cando" aria-label="What Yan can do">
           {SKILLS.map((item) => <li key={item}>{item}</li>)}
         </ul>
-        <p className="guard">He can only touch what you set aside for him.</p>
+        <p className="guard">He can only touch what you set aside for him. Running on Sui Testnet (clean-water donations verify on Sui Mainnet).</p>
         <div className="ways">
           <a className="btn" href="#wallet">{address ? 'Open your wallet' : 'Get your wallet'}</a>
           <a className="btn b" href={'https://x.com/intent/post?text=' + encodeURIComponent(`@${HANDLE} lofi price?`)} target="_blank" rel="noopener">Ask him the LOFI price</a>
