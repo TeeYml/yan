@@ -36,6 +36,7 @@ export const say = {
     return `${what}${each} for ${who}\nClaim it with the link in my bio, within ${GIFT_DAYS} days.\n\n` + pick(['I threw it gently.', 'Look up.', 'Mind your head.', 'It is on its way. So is some snow.'], s);
   },
   water: (s, { what }) => `${what} for clean water\n\n` + pick(['Somebody\'s walk to the well just got shorter.', 'I am told this is my best trick.', 'You are warmer than you look.', 'Snow could not have done it better.'], s),
+  waterTestnet: () => 'Clean-water donations are not active via tag yet because I am running on Sui Testnet right now.\n\nThey will go live on Mainnet later. For now, send directly on Sui Mainnet at donate.lofifoundation.com',
   bounty: (s, { what, topic }) => `Bounty locked: ${what}${topic ? ' for ' + topic : ''}\nReply "pay" and tag the winner when ready.\n\n` + pick(['I will hold it in my mitten.', 'Safe in the snowbank.', 'Locked tight. Do not forget who won.'], s),
   paid: (s, { what, to, home }) => home
     ? `Bounty paid: ${what} for ${to}\nAlready in the wallet.\n\n` + pick(['Well earned. I did the throwing.', 'Straight to the winner.', 'Delivered by hand. Large hand.'], s)

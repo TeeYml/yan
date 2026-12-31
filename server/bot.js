@@ -34,7 +34,7 @@ export function bot({ think, chain, find, price, week = async () => null, day = 
     const total = orders.reduce((n, o) => n + (o.act === 'send' ? o.to.length : o.act === 'water' || o.act === 'bounty' ? 1 : 0), 0);
     const step = async (f) => { try { await f(part++); } catch (e) { if (!(e instanceof Refused && e.why === 'served')) throw e; } done++; }; // served before: a restart in the middle, so it did happen
     try {
-      const plan = await prepare(orders.filter((o) => o.act === 'send' || o.act === 'water' || o.act === 'bounty'), post);
+      const plan = await prepare(orders.filter((o) => o.act === 'send' || o.act === 'bounty' || (o.act === 'water' && chain.network !== 'testnet')), post);
       for (const o of orders) {
         if (o.act === 'price') { const p = await price(o.coin), hours = p && (await day(o.coin)); if (hours) picture = chart(o.coin, [...hours, p.usd], '24 HOURS', p.day ?? undefined); out.push(p ? say.price(s, { coin: o.coin, usd: money(p.usd), day: p.day }) : say.noPrice()); }
         else if (o.act === 'help') out.push(chain.soon ? say.hello(s) : say.help(s));
@@ -70,6 +70,7 @@ export function bot({ think, chain, find, price, week = async () => null, day = 
           for (const c of Object.keys(COINS)) { const k = await chain.account(post.author.id, c); if (k) { const spent = chain.now() >= k.from + 604800000 ? 0n : k.spent, may = k.week > spent ? k.week - spent : 0n; list.push([`${amount(k.money)} ${c}`, `${amount(may < k.money ? may : k.money)} ${c}`]); } }
           out.push(list.length ? say.balance(s, { list }) : say.refused.link);
         } else {
+          if (o.act === 'water' && chain.network === 'testnet') { out.push(say.waterTestnet()); continue; }
           const { n, what, people } = plan.get(o);
           if (o.act === 'water') { await step(async (p) => { const g = await chain.give(post.author, o.coin, n, s, p); if (g?.id) createdIds.push(g.id); }); out.push(say.water(s, { what })); picture = receipt(what, post.author.name, null); continue; }
           if (o.act === 'bounty') { await step(async (p) => { const b = await chain.postBounty(post.author, o.coin, n, o.topic, s, p); if (b?.id) createdIds.push(b.id); }); out.push(say.bounty(s, { what, topic: o.topic })); picture = receipt(what, post.author.name, 'bounty'); continue; }
