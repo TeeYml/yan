@@ -17,7 +17,7 @@ async function wake() {
   sponsorKey = null;
   if (C.SPONSOR_PRIVATE_KEY) try { const { Ed25519Keypair } = await import('@mysten/sui/keypairs/ed25519'); sponsorKey = Ed25519Keypair.fromSecretKey(C.SPONSOR_PRIVATE_KEY.trim()); console.log('Sponsored gas enabled from', sponsorKey.toSuiAddress()); } catch (e) { console.error('Sponsor key invalid:', e.message); }
   const x = await import('./x.js'); door = C.X_CLIENT_ID && C.X_CLIENT_SECRET ? x.signIn({ id: C.X_CLIENT_ID, secret: C.X_CLIENT_SECRET, back: back() }) : null;
-  await quit?.(); quit = null; const f = path.join(DATA, 'x.json'); yan = read(f);
+  await quit?.(); quit = null; const f = path.join(DATA, 'x.json'); yan = read(f); if (!yan.t && E.X_BOT_JSON) try { yan = JSON.parse(E.X_BOT_JSON); } catch { /* ignore invalid env json */ }
   const walrus = async (buf, opts) => { const got = await pin(buf, { publisherUrl: C.WALRUS_PUBLISHER_URL, publisherUrls: C.WALRUS_PUBLISHER_URLS, aggregatorUrl: C.WALRUS_AGGREGATOR_URL, ...opts }); return got && { blobId: got.id, url: got.link }; };
   if (door && yan.t) { Object.assign(ear, { ok: null, say: '' }); quit = x.listen({ token: door.keeper(yan.t, (t) => { yan.t = t; write(f, yan); }), me: yan.who.id, db, state: ear, only: () => C.ONLY.toLowerCase().split(/[\s,@]+/).filter(Boolean), answer: bot({ think: (p) => think(p), chain: chain || soon, find: x.find, price, week, day, walrus }) }); console.log(`Listening on X as @${yan.who.name}.`); }
 }
