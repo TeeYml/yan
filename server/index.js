@@ -45,7 +45,9 @@ const near = (q) => /^(::1|(::ffff:)?127\.0\.0\.1)$/.test(q.socket.remoteAddress
 async function api(p, q, r, v) {
   if (p === 'health') return { ok: true, live: live(), network: chain?.network || (C.SUI_NETWORK === 'mainnet' ? 'mainnet' : 'testnet') };
   if (p === 'info') return { live: live(), owner: near(q), x: !!(yan?.t && ear.ok !== false), network: chain?.network || (C.SUI_NETWORK === 'mainnet' ? 'mainnet' : 'testnet'), pkg: C.PACKAGE, yeti: C.YETI, sponsored: !!sponsorKey, sponsorAddress: sponsorKey ? sponsorKey.toSuiAddress() : null };
-  const post = q.method === 'POST'; if (post && (!/^application\/json/.test(q.headers['content-type'] || '') || (q.headers.origin && new URL(q.headers.origin).host !== q.headers.host))) throw new Refused('what');
+  const post = q.method === 'POST';
+  const sameHost = (o) => { try { const h = new URL(o).host; return h === q.headers.host || h === q.headers['x-forwarded-host'] || (E.HOME_URL && h === new URL(E.HOME_URL).host); } catch { return false; } };
+  if (post && (!/^application\/json/.test(q.headers['content-type'] || '') || (q.headers.origin && !sameHost(q.headers.origin)))) throw new Refused('what');
   const b = post ? await body(q) : {};
   if (p === 'sponsor-claim' && !post) {
     return { sponsored: !!sponsorKey, sponsorAddress: sponsorKey ? sponsorKey.toSuiAddress() : null };

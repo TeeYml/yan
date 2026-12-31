@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://yan-production-af1737f1.up.railway.app/api/:path*"
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "https://yan-production-af1737f1.up.railway.app/auth/:path*"
+    }
+  ]
+}
