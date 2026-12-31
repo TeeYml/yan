@@ -95,12 +95,12 @@ http.createServer(async (q, r) => {
   const json = (code, o) => { r.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); };
   try {
     if (p.startsWith('/api/')) { const o = await api(p.slice(5), q, r, visitor(q, r)); return json(o ? 200 : 404, o || { say: 'Nothing here.' }); }
-    if (p === '/auth/x' && door) { const v = visitor(q, r), me = q.url.includes('yan=1'); if (me && !near(q)) return json(404, { say: 'Nothing here.' });
+    if (p === '/auth/x' && door) { const v = visitor(q, r), sp = new URL(q.url, 'http://x').searchParams, me = sp.get('yan') === '1', k = sp.get('key') || '', adminOk = !!(E.ADMIN_KEY && k.length === E.ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(E.ADMIN_KEY))); if (me && !near(q) && !adminOk) return json(404, { say: 'Nothing here.' });
       // On your own computer X only comes back to 127.0.0.1 and passkeys only work on localhost, so this walks over and back
       if (!me && !E.HOME_URL && near(q) && /^localhost:/.test(q.headers.host)) { const t = crypto.randomBytes(24).toString('base64url'); hand.clear(); hand.set(t, v); r.writeHead(302, { location: `${HOME()}/auth/x?from=${t}` }); return r.end(); }
-      const t = new URL(q.url, 'http://x').searchParams.get('from'), from = near(q) && hand.get(t); hand.delete(t); v.door = door.start(me); if (from) v.door.from = from; r.writeHead(302, { location: v.door.url }); return r.end(); }
+      const t = sp.get('from'), from = near(q) && hand.get(t); hand.delete(t); v.door = door.start(me); if (from) v.door.from = from; r.writeHead(302, { location: v.door.url }); return r.end(); }
     if (p === '/auth/x/back' && door) {
-      const v = visitor(q, r), s = v.door, u = new URL(q.url, 'http://x').searchParams; v.door = null; v.wrong = null; let to = s?.yan ? '/setup.html' : '/#wallet';
+      const v = visitor(q, r), s = v.door, u = new URL(q.url, 'http://x').searchParams; v.door = null; v.wrong = null; let to = s?.yan && near(q) ? '/setup.html' : '/#wallet';
       if (s && u.get('state') === s.state && u.get('code')) try {
         const { who, t } = await door.finish(u.get('code'), s.verifier);
         if (!s.yan) (s.from || v).x = who; else if (who.name.toLowerCase() !== HANDLE.toLowerCase()) v.wrong = `You were signed in as @${who.name}. Switch to @${HANDLE} on X, then connect again.`; else { write(path.join(DATA, 'x.json'), { who, t }); await wake(); }
